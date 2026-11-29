@@ -33,6 +33,7 @@ export default function SystemSettingsPage() {
   const [loaded, setLoaded] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [savingKey, setSavingKey] = React.useState(false);
+  const [deletingAll, setDeletingAll] = React.useState(false);
   const [pyInterp, setPyInterp] = React.useState("");
   const [workers, setWorkers] = React.useState("3");
   const [savingWorkers, setSavingWorkers] = React.useState(false);
@@ -232,6 +233,24 @@ export default function SystemSettingsPage() {
 
   // Run a real "test" search ("test") against the CURRENT form values (backend +
   // proxy + entered key), falling back to saved values server-side. Toasts result.
+  const deleteAllData = () => {
+    if (
+      !window.confirm(
+        "This will permanently delete ALL user data (tasks, assets, findings, chats, explorations, traffic evidence, etc.). Configuration (settings, agents, LLM profiles, intercept rules, MCP, channels) is kept. This cannot be undone. Continue?",
+      )
+    )
+      return;
+    setDeletingAll(true);
+    api
+      .deleteAllData()
+      .then(() => {
+        toast.success("All user data deleted");
+        window.location.reload();
+      })
+      .catch((e) => toast.error("Delete failed: " + (e as Error).message))
+      .finally(() => setDeletingAll(false));
+  };
+
   const runTest = () => {
     setTesting(true);
     api
@@ -702,6 +721,22 @@ export default function SystemSettingsPage() {
                 ))}
               </SelectContent>
             </Select>
+          </CardContent>
+        </Card>
+
+        <Card className="mb-4 break-inside-avoid border-destructive/40 md:mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-destructive">
+              Danger zone
+            </CardTitle>
+            <CardDescription>
+              Permanently delete all user-generated data (tasks, assets, findings, chats, explorations, traffic evidence, etc.). Configuration (settings, agents, LLM profiles, intercept rules, MCP servers, tools, notification channels) is kept. This cannot be undone.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button type="button" variant="destructive" onClick={deleteAllData} disabled={deletingAll}>
+              {deletingAll ? "Deleting…" : "Delete all data"}
+            </Button>
           </CardContent>
         </Card>
       </div>

@@ -791,6 +791,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/traffic", s.deleteTraffic)
 	mux.HandleFunc("DELETE /api/traffic/hosts", s.deleteTrafficHosts)
 	mux.HandleFunc("DELETE /api/traffic/all", s.deleteAllTraffic)
+	mux.HandleFunc("POST /api/system/delete-all-data", s.deleteAllData)
 	mux.HandleFunc("GET /api/traffic/exchange", s.getTrafficExchange)
 	mux.HandleFunc("GET /api/traffic/blob", s.getTrafficBlob)
 	mux.HandleFunc("POST /api/traffic/ingest", s.ingestTraffic)
@@ -3319,6 +3320,53 @@ func (s *Server) deleteAllTraffic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"deleted": n, "reclaimed": reclaimed})
+}
+
+// deleteAllData wipes all user-generated data (tasks, assets, findings, chats,
+// conversations, explorations, traffic evidence, etc.) in a single transaction
+// while preserving configuration: settings, agents, LLM profiles, intercept
+// rules, MCP servers, tools, and notification channels. Custom (non-builtin)
+// tools are removed. Schema and seed rows are left intact.
+func (s *Server) deleteAllData(w http.ResponseWriter, r *http.Request) {
+	if s.m.pg == nil {
+		writeErr(w, 503, "database unavailable")
+		return
+	}
+	tables := []string{
+		"activity", "assets", "companies", "company_scope",
+		"conversation_activities", "conversations",
+		"exploration_anchors", "exploration_edges", "exploration_nodes", "explorations",
+		"finding_retests", "finding_traffic_bindings", "findings",
+		"intercept_pending", "llm_profile_health", "llm_usage", "main_sessions",
+		"notification_deliveries", "notification_events",
+		"rsi_lesson_evidence", "rsi_lesson_usage", "rsi_lessons",
+		"scheduler_state", "server_logs", "side_question_requests", "side_question_sessions",
+		"skill_usage", "task_archives", "task_asset_links", "task_categories",
+		"task_constraints", "task_credentials", "task_llm_profiles", "task_relations",
+		"task_scope", "task_templates", "tasks", "tool_usage",
+		"traffic_evidence_snapshots", "workflows",
+	}
+	tx, err := s.m.pg.Begin()
+	if err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	defer tx.Rollback()
+	stmt := "TRUNCATE TABLE " + strings.Join(tables, ", ") + " RESTART IDENTITY CASCADE"
+	if _, err := tx.Exec(stmt); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	// Remove user-created custom tools but keep built-in tool catalog rows.
+	if _, err := tx.Exec(`DELETE FROM tools WHERE COALESCE(builtin, false) = false`); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeErr(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
 // getTrafficExchange returns the full raw request/response of one exchange,

@@ -817,6 +817,9 @@ export const api = {
   // Purges every exchange and compacts the index; `reclaimed` is the bytes of
   // index handed back to the filesystem. Evidence bound to findings is kept.
   trafficDeleteAll: () => del<{ deleted: number; reclaimed: number }>(`/traffic/all`),
+  // Wipes all user-generated data (tasks, assets, findings, chats, explorations, traffic evidence, ...)
+  // while keeping configuration (settings, agents, LLM profiles, intercept rules, MCP, tools, channels).
+  deleteAllData: () => post<{ ok: boolean }>("/system/delete-all-data"),
 
   // ---- app settings (runtime toggles) ----
   settings: () => get<Settings>(`/settings`),
