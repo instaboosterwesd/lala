@@ -20,14 +20,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import type { LLMProfile } from "@/lib/types";
 
-// Deploy speaks the OpenAI wire format, so a profile only needs its base URL and a model.
+// Cloudflare Workers AI provides an OpenAI-compatible endpoint scoped to the account.
 const PROVIDER = {
-  label: "Deploy",
-  baseUrl: "https://api.deploy.com/api/v1",
-  keysUrl: "https://portal.deploy.com/?api_keys=1",
-  defaultModel: "deepseek-ai/deepseek-v4.1-flash-1017",
-  // Every model on the account; both take tools, which the agent needs.
-  models: ["deepseek-ai/deepseek-v4.1-flash-1017", "zai-org/glm-5.3-flash"],
+  label: "Cloudflare Workers AI",
+  baseUrl: "https://api.cloudflare.com/client/v4/accounts/cfee6043c2e2d182421f22f410d3123f/ai/v1",
+  keysUrl: "https://dash.cloudflare.com/profile/api-tokens",
+  defaultModel: "@cf/openai/gpt-oss-20b",
+  models: ["@cf/openai/gpt-oss-20b"],
 } as const;
 
 // Accept keys separated by newlines, commas, semicolons or spaces (people paste them in
@@ -163,11 +162,11 @@ export function BulkKeysDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <KeyRoundIcon className="size-4" /> Paste Deploy keys
+            <KeyRoundIcon className="size-4" /> Paste Cloudflare Workers AI tokens
           </DialogTitle>
           <DialogDescription>
             Every key becomes its own profile in the failover chain, so when one runs out of credit or gets rate-limited
-            the next one takes over. Need another key? Use the button below — it opens your Deploy API keys page.
+            the next one takes over. Need another token? Create one with Workers AI Read and Edit permissions using the button below.
           </DialogDescription>
         </DialogHeader>
 
@@ -176,7 +175,7 @@ export function BulkKeysDialog({
             <span className="text-muted-foreground text-xs">Need a key?</span>
             <Button asChild size="sm" variant="outline">
               <a href={PROVIDER.keysUrl} target="_blank" rel="noreferrer">
-                Get Deploy key <ExternalLinkIcon />
+                Create Cloudflare API token <ExternalLinkIcon />
               </a>
             </Button>
           </div>
@@ -192,13 +191,13 @@ export function BulkKeysDialog({
               id="bulk-keys"
               value={raw}
               onChange={(e) => setRaw(e.target.value)}
-              placeholder={"One key per line\nF7au…=="}
+              placeholder={"One token per line\ncfat_… or cfut_…"}
               className="min-h-32 font-mono text-xs"
               spellCheck={false}
               autoComplete="off"
             />
             <p className="text-muted-foreground text-xs">
-              Deploy keys have no fixed prefix — everything pasted here is saved as a Deploy key against{" "}
+              Cloudflare tokens are saved against{" "}
               <span className="font-mono">{PROVIDER.baseUrl}</span>.
             </p>
           </div>
@@ -212,16 +211,16 @@ export function BulkKeysDialog({
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder={PROVIDER.defaultModel}
-              list="deploy-models"
+              list="cloudflare-models"
               className="font-mono"
             />
-            <datalist id="deploy-models">
+            <datalist id="cloudflare-models">
               {PROVIDER.models.map((m) => (
                 <option key={m} value={m} />
               ))}
             </datalist>
             <p className="text-muted-foreground text-xs">
-              Both models support tool calling. They think before answering, so keep the output cap generous (≈900+).
+              Tested model supports tool calls. Workers AI includes a daily free neuron quota; usage may be billable beyond that quota.
             </p>
           </div>
         </div>
