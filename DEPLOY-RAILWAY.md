@@ -111,6 +111,8 @@ Open **System → LLM → Paste keys**. One paste accepts keys from both provide
 | --- | --- | --- | --- |
 | `sk-or-` | OpenRouter | `https://openrouter.ai/api/v1` | first free model from OpenRouter's public catalogue (price 0 **and** tool support, sorted by context) |
 | `AIza` | Google AI Studio | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| `cfat_` / `cfut_` | Cloudflare Workers AI | `https://api.cloudflare.com/client/v4/accounts/<account>/ai/v1` | `@cf/openai/gpt-oss-20b` |
+| `sk-llm-` | OpenLLM | `https://openllm.sh/v1` | `ultra` (included chain) |
 
 - Unrecognised keys are refused and listed in red — they are not saved.
 - Each key becomes its own profile, numbered in paste order; the model box per provider is
